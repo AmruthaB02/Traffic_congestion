@@ -10,6 +10,7 @@ from .preprocessing import build_features, SEGMENTS
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_PATH = ROOT / "models" / "traffic_model.joblib"
 DATA_PATH = ROOT / "data" / "traffic_data.csv"
+_MODEL_BUNDLE = None
 
 def congestion_tier(speed: float, volume: float) -> str:
     # Combined speed/volume rule used to translate predicted traffic conditions into tiers.
@@ -22,8 +23,11 @@ def congestion_tier(speed: float, volume: float) -> str:
     return "Low"
 
 def train_model():
+    """Train the Random Forest baseline regressor and update the cached bundle."""
+    global _MODEL_BUNDLE
     if not DATA_PATH.exists():
-        raise FileNotFoundError("Dataset not found. Run: python generate_dataset.py")
+        from generate_dataset import main as generate_dataset
+        generate_dataset()
     df = pd.read_csv(DATA_PATH)
     X = build_features(df)
     y = df["next_vehicle_count"].astype(float)
@@ -42,13 +46,24 @@ def train_model():
         "test_rows": int(len(y_test))
     }
     MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump({"model": model, "metrics": metrics}, MODEL_PATH)
+    bundle = {"model": model, "metrics": metrics}
+    joblib.dump(bundle, MODEL_PATH)
+    _MODEL_BUNDLE = bundle
     return metrics
 
 def load_model():
+    """Return the cached model bundle, loading from disk or training if missing/unreadable."""
+    global _MODEL_BUNDLE
+    if _MODEL_BUNDLE is not None:
+        return _MODEL_BUNDLE
     if not MODEL_PATH.exists():
         train_model()
-    return joblib.load(MODEL_PATH)
+        return _MODEL_BUNDLE
+    try:
+        _MODEL_BUNDLE = joblib.load(MODEL_PATH)
+    except Exception:
+        train_model()
+    return _MODEL_BUNDLE
 
 def predict(payload):
     bundle = load_model()

@@ -1,4 +1,12 @@
 ﻿node_modules/
+dist/
 venv/
 .venv/
 __pycache__/
+*.py[cod]
+.env
+.env.*
+backend/data/*.db
+backend/models/*.joblib
+backend/models/*.keras
+backend/models/*.h5

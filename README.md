@@ -21,8 +21,8 @@ A local full-stack academic prototype based on the supplied 4-page project synop
 - 8 GB RAM minimum; 16 GB recommended
 - GPU is not required for the default project
 
-## 1. Extract and open
-Extract the ZIP. Open the `traffic_flow_congestion_prediction` folder in VS Code.
+## 1. Open the project
+Open the `Traffic_congestion` root folder in VS Code.
 
 ## 2. Start the backend (Windows PowerShell)
 Open a terminal:
@@ -60,12 +60,15 @@ npm run dev
 Open the URL printed by Vite, usually http://localhost:5173.
 
 ## 4. How to use
-1. Open the dashboard.
+1. Open the app and sign in:
+   - Member demo account: `demo@trafficiq.local` / `traffic123` (sees only their own prediction history)
+   - Admin account: `admin@trafficiq.local` / `admin123` (accesses the **Admin panel**, sees all members' predictions, and can export CSV)
+   - Or switch to **Create account** to register a new member account.
 2. Choose a road segment.
 3. Enter vehicle count, average speed and occupancy.
 4. Select forecast hour and click **Predict congestion**.
 5. View predicted traffic volume, congestion tier and saved history.
-6. Use **Export CSV** to download prediction history.
+6. As **Admin**, open **Admin panel** in the sidebar to inspect all registered users, filter predictions by member, and use **Export CSV**.
 
 ## 5. Train the default model again
 From the backend folder with the virtual environment active:
@@ -87,12 +90,18 @@ python train_lstm.py
 This creates `backend/models/lstm_traffic.keras`. It is a temporal demonstration model trained on generated records. To use an LSTM in production, replace the generated data with properly timestamped sensor observations and validate using chronological train/validation/test splits.
 
 ## API endpoints
-- `GET /api/health` – backend status
-- `GET /api/segments` – road segment list
-- `GET /api/overview` – dashboard metrics and recent history
-- `POST /api/predict` – create a traffic prediction
-- `GET /api/history` – prediction history
-- `GET /api/export` – download history as CSV
+- `GET /api/health` – backend status (public)
+- `POST /api/auth/register` – register a new user account and receive a bearer token
+- `POST /api/auth/login` – sign in with email/password and receive a bearer token
+- `GET /api/auth/me` – get the current authenticated user (requires `Authorization: Bearer <token>`)
+- `POST /api/auth/logout` – revoke the active session token
+- `GET /api/segments` – road segment list (protected)
+- `GET /api/overview` – dashboard metrics and recent history (scoped to current user for members, all users for admin)
+- `POST /api/predict` – create a traffic prediction (attributed to current user)
+- `GET /api/history` – prediction history (scoped to current user for members, all users for admin)
+- `GET /api/admin/users` – list all registered users and their prediction counts (**Admin only**)
+- `GET /api/admin/predictions` – list predictions across all users or filtered by `?user_id=` (**Admin only**)
+- `GET /api/export` – download history as CSV (**Admin only**)
 
 Example prediction request:
 ```json
@@ -108,11 +117,14 @@ Example prediction request:
 
 ## Project structure
 ```text
-traffic_flow_congestion_prediction/
+Traffic_congestion/
+├── .gitignore
+├── README.md
 ├── backend/
 │   ├── app.py
 │   ├── database.py
 │   ├── ml/
+│   │   ├── __init__.py
 │   │   ├── predictor.py
 │   │   └── preprocessing.py
 │   ├── models/
@@ -124,11 +136,15 @@ traffic_flow_congestion_prediction/
 │   └── requirements-lstm.txt
 └── frontend/
     ├── src/
+    │   ├── components/
+    │   │   ├── AdminPanel.jsx
+    │   │   └── LoginPage.jsx
     │   ├── App.jsx
     │   ├── api.js
     │   ├── main.jsx
     │   └── styles.css
     ├── index.html
+    ├── package-lock.json
     ├── package.json
     └── vite.config.js
 ```
